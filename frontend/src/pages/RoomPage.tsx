@@ -1,6 +1,7 @@
 // frontend/src/pages/RoomPage.tsx
 import { useParams } from 'react-router-dom'
 import { useRoom } from '../hooks/useRoom'
+import WheelCanvas from '../canvas/WheelCanvas'
 import NameInput from '../components/NameInput'
 import SpinButton from '../components/SpinButton'
 import SpectatorCount from '../components/SpectatorCount'
@@ -8,7 +9,7 @@ import RoomConfig from '../components/RoomConfig'
 
 export default function RoomPage() {
   const { code } = useParams<{ code: string }>()
-  const { state, spinData: _spinData, spinning, connected, actions, onSpinComplete: _onSpinComplete } = useRoom(code)
+  const { state, spinData, spinning, connected, actions, onSpinComplete } = useRoom(code)
 
   if (!connected || !state) {
     return (
@@ -37,10 +38,7 @@ export default function RoomPage() {
         )}
 
         <div className="room-main">
-          {/* WheelCanvas will be added in Task 10 */}
-          <div className="wheel-container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px dashed rgba(255,0,68,0.3)' }}>
-            <span style={{ color: 'var(--text-dim)', fontSize: '0.8rem' }}>WHEEL CANVAS (Task 10)</span>
-          </div>
+          <WheelCanvas names={state.names} spinData={spinData} onSpinComplete={onSpinComplete} />
           {isOwner && (
             <SpinButton
               onClick={actions.spin}
