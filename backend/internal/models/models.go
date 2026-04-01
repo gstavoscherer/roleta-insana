@@ -105,3 +105,7 @@ type RemoveName struct {
 type ToggleConfig struct {
 	RemoveOnPick bool `json:"remove_on_pick"`
 }
+
+type Reaction struct {
+	Emoji string `json:"emoji"`
+}

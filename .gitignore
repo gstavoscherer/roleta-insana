@@ -2,3 +2,5 @@ node_modules/
 dist/
 .superpowers/
 *.exe
+backend/.vite/
+backend/server

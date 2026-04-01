@@ -18,9 +18,13 @@ export interface WheelState {
 
 export function drawWheel(ctx: CanvasRenderingContext2D, state: WheelState) {
   const { rotation, names, time } = state
-  const cx = ctx.canvas.width / (window.devicePixelRatio || 1) / 2
-  const cy = ctx.canvas.height / (window.devicePixelRatio || 1) / 2
-  const radius = Math.min(cx, cy) * 0.8
+  const dpr = window.devicePixelRatio || 1
+  const w = ctx.canvas.width / dpr
+  const h = ctx.canvas.height / dpr
+  const cx = w / 2
+  const cy = h / 2
+  // Size based on the smaller dimension, with padding
+  const radius = Math.min(w, h) * 0.28
   const count = names.length
 
   if (count === 0) {

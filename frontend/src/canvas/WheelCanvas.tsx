@@ -4,10 +4,8 @@ import { SpinAnimator } from './SpinAnimator'
 import { ParticleSystem } from './ParticleSystem'
 import { ScreenEffects } from '../effects/ScreenEffects'
 import { RevealSequence } from '../effects/RevealSequence'
-import { checkPreSpinEggs, drawPreSpinOverlay, drawPostRevealOverlay } from '../effects/EasterEggs'
 import { soundManager } from '../sounds/SoundManager'
 import type { SpinStart } from '../types/messages'
-import type { EasterEggResult } from '../effects/EasterEggs'
 
 interface Props {
   names: string[]
@@ -17,28 +15,30 @@ interface Props {
 
 export default function WheelCanvas({ names, spinData, onSpinComplete }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
   const animFrameRef = useRef<number>(0)
   const particlesRef = useRef(new ParticleSystem())
-  const fxRef = useRef<ScreenEffects | null>(null)
   const animatorRef = useRef<SpinAnimator | null>(null)
   const revealRef = useRef<RevealSequence | null>(null)
   const rotationRef = useRef(0)
   const lastTimeRef = useRef(0)
-  const eggStartRef = useRef<number | null>(null)
-  const eggRef = useRef<EasterEggResult | null>(null)
   const spinDataRef = useRef<SpinStart | null>(null)
+  const canvasSizeRef = useRef({ w: 0, h: 0 })
+  const initRef = useRef(false)
 
+  // Init
   useEffect(() => {
-    if (containerRef.current && !fxRef.current) {
-      fxRef.current = new ScreenEffects(containerRef.current)
-      animatorRef.current = new SpinAnimator(particlesRef.current, fxRef.current)
-      revealRef.current = new RevealSequence(fxRef.current, particlesRef.current)
+    if (!initRef.current) {
+      initRef.current = true
+      const roomEl = document.querySelector('.room') as HTMLElement
+      const fx = new ScreenEffects(roomEl || document.body)
+      animatorRef.current = new SpinAnimator(particlesRef.current, fx)
+      revealRef.current = new RevealSequence(particlesRef.current)
     }
   }, [])
 
+  // Trigger spin
   useEffect(() => {
-    if (spinData && fxRef.current && animatorRef.current) {
+    if (spinData && animatorRef.current) {
       soundManager.init()
       spinDataRef.current = spinData
 
@@ -46,48 +46,34 @@ export default function WheelCanvas({ names, spinData, onSpinComplete }: Props) 
         const canvas = canvasRef.current
         if (canvas && spinDataRef.current) {
           const rect = canvas.getBoundingClientRect()
-          revealRef.current!.start(
-            spinDataRef.current.winner,
-            rect.width / 2,
-            rect.height / 2,
-            rect.height,
-          )
-          setTimeout(() => onSpinComplete(), 5000)
+          revealRef.current!.start(spinDataRef.current.winner, rect.width / 2, rect.height / 2, rect.height)
+          setTimeout(() => onSpinComplete(), 6500)
         }
       }
 
-      const egg = checkPreSpinEggs(spinData.effects, names, fxRef.current)
-      if (egg.preSpinDelay > 0) {
-        eggRef.current = egg
-        eggStartRef.current = performance.now()
-        setTimeout(() => {
-          eggRef.current = null
-          eggStartRef.current = null
-          animatorRef.current!.start(spinData, rotationRef.current)
-        }, egg.preSpinDelay)
-      } else {
-        animatorRef.current.start(spinData, rotationRef.current)
-      }
+      animatorRef.current.start(spinData, rotationRef.current, names.length)
     }
-  }, [spinData, names, onSpinComplete])
+  }, [spinData])
 
   const animate = useCallback((timestamp: number) => {
     const canvas = canvasRef.current
-    if (!canvas) {
-      animFrameRef.current = requestAnimationFrame(animate)
-      return
-    }
+    if (!canvas) { animFrameRef.current = requestAnimationFrame(animate); return }
     const ctx = canvas.getContext('2d')
-    if (!ctx) {
-      animFrameRef.current = requestAnimationFrame(animate)
-      return
-    }
+    if (!ctx) { animFrameRef.current = requestAnimationFrame(animate); return }
 
     const rect = canvas.getBoundingClientRect()
     const dpr = window.devicePixelRatio || 1
-    canvas.width = rect.width * dpr
-    canvas.height = rect.height * dpr
-    ctx.scale(dpr, dpr)
+    const targetW = Math.round(rect.width * dpr)
+    const targetH = Math.round(rect.height * dpr)
+
+    // Only resize when dimensions actually change
+    if (canvasSizeRef.current.w !== targetW || canvasSizeRef.current.h !== targetH) {
+      canvas.width = targetW
+      canvas.height = targetH
+      canvasSizeRef.current = { w: targetW, h: targetH }
+    }
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
     const dt = lastTimeRef.current ? (timestamp - lastTimeRef.current) / 1000 : 0.016
     lastTimeRef.current = timestamp
@@ -95,30 +81,28 @@ export default function WheelCanvas({ names, spinData, onSpinComplete }: Props) 
 
     const cx = rect.width / 2
     const cy = rect.height / 2
-    const radius = Math.min(cx, cy) * 0.8
+    const radius = Math.min(rect.width, rect.height) * 0.28
 
+    // Update spin animation
     if (animatorRef.current?.isActive()) {
       rotationRef.current = animatorRef.current.update(timestamp, cx, cy, radius)
     }
 
+    // Draw wheel
     drawWheel(ctx, { rotation: rotationRef.current, names, time: timestamp })
 
+    // Draw particles
     particlesRef.current.update(dt, rect.height)
     particlesRef.current.draw(ctx)
 
-    if (eggRef.current && eggStartRef.current) {
-      drawPreSpinOverlay(ctx, eggRef.current, names, timestamp - eggStartRef.current)
-    }
-
+    // Reveal overlay
     if (revealRef.current?.isActive()) {
       revealRef.current.drawWinnerName(ctx)
-      if (spinDataRef.current?.effects.combo) {
-        drawPostRevealOverlay(ctx, spinDataRef.current.effects.combo, spinDataRef.current.winner, 0)
-      }
     }
 
-    if (!animatorRef.current?.isActive() && !revealRef.current?.isActive() && Math.random() < 0.02) {
-      particlesRef.current.emitEmbers(cx + (Math.random() - 0.5) * radius * 2, cy + radius, 1)
+    // Idle embers (subtle, only when not spinning)
+    if (!animatorRef.current?.isActive() && !revealRef.current?.isActive() && Math.random() < 0.01) {
+      particlesRef.current.emitEmbers(cx + (Math.random() - 0.5) * radius * 1.5, cy + radius * 0.8, 1)
     }
 
     animFrameRef.current = requestAnimationFrame(animate)
@@ -130,12 +114,8 @@ export default function WheelCanvas({ names, spinData, onSpinComplete }: Props) 
   }, [animate])
 
   return (
-    <div ref={containerRef} className="wheel-container">
-      <canvas
-        ref={canvasRef}
-        className="wheel-canvas"
-        style={{ width: '100%', height: '100%', maxWidth: 600, maxHeight: 600 }}
-      />
+    <div className="wheel-container">
+      <canvas ref={canvasRef} className="wheel-canvas" />
     </div>
   )
 }

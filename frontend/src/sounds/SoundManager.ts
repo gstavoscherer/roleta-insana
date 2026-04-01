@@ -15,10 +15,10 @@ export class SoundManager {
     const ctx = this.getCtx()
     const osc = ctx.createOscillator(); const gain = ctx.createGain()
     osc.connect(gain); gain.connect(ctx.destination)
-    osc.frequency.value = 800 + Math.random() * 400; osc.type = 'square'
-    gain.gain.setValueAtTime(0.15, ctx.currentTime)
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05)
-    osc.start(); osc.stop(ctx.currentTime + 0.05)
+    osc.frequency.value = 1000; osc.type = 'sine'
+    gain.gain.setValueAtTime(0.12, ctx.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.03)
+    osc.start(); osc.stop(ctx.currentTime + 0.04)
   }
 
   boom() {

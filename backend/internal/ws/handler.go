@@ -99,12 +99,19 @@ func (h *Handler) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 
-		if !isOwner {
-			continue // spectators can't send commands
-		}
-
 		var msg models.WSMessage
 		if err := json.Unmarshal(data, &msg); err != nil {
+			continue
+		}
+
+		// Reactions: anyone can send
+		if msg.Type == "reaction" {
+			hub.Broadcast(models.WSMessage{Type: "reaction", Payload: msg.Payload})
+			continue
+		}
+
+		// All other commands: owner only
+		if !isOwner {
 			continue
 		}
 

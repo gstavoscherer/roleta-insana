@@ -63,3 +63,7 @@ export interface RemoveNamePayload {
 export interface ToggleConfigPayload {
   remove_on_pick: boolean
 }
+
+export interface ReactionPayload {
+  emoji: string
+}

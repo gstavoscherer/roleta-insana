@@ -1,8 +1,7 @@
-// frontend/src/hooks/useRoom.ts
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import { useWebSocket } from './useWebSocket'
 import type {
-  RoomState, SpinStart, SpinResult, SpectatorCount, WSMessage,
+  RoomState, SpinStart, SpinResult, SpectatorCount, WSMessage, ReactionPayload,
 } from '../types/messages'
 
 export interface RoomActions {
@@ -11,6 +10,13 @@ export interface RoomActions {
   spin: () => void
   toggleRemoveOnPick: (value: boolean) => void
   reset: () => void
+  react: (emoji: string) => void
+}
+
+export interface FloatingReaction {
+  id: number
+  emoji: string
+  x: number // % from left
 }
 
 export function useRoom(code: string | undefined) {
@@ -18,6 +24,8 @@ export function useRoom(code: string | undefined) {
   const [spinData, setSpinData] = useState<SpinStart | null>(null)
   const [spinResult, setSpinResult] = useState<SpinResult | null>(null)
   const [spinning, setSpinning] = useState(false)
+  const [reactions, setReactions] = useState<FloatingReaction[]>([])
+  const reactionIdRef = useRef(0)
 
   const wsUrl = code
     ? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${code}`
@@ -42,6 +50,17 @@ export function useRoom(code: string | undefined) {
           : prev
         )
         break
+      case 'reaction': {
+        const payload = msg.payload as ReactionPayload
+        const id = reactionIdRef.current++
+        const x = 10 + Math.random() * 80 // 10-90% from left
+        setReactions(prev => [...prev, { id, emoji: payload.emoji, x }])
+        // Remove after animation
+        setTimeout(() => {
+          setReactions(prev => prev.filter(r => r.id !== id))
+        }, 3000)
+        break
+      }
     }
   }, [])
 
@@ -53,6 +72,7 @@ export function useRoom(code: string | undefined) {
     spin: () => send('spin'),
     toggleRemoveOnPick: (value: boolean) => send('toggle_config', { remove_on_pick: value }),
     reset: () => send('reset'),
+    react: (emoji: string) => send('reaction', { emoji }),
   }
 
   const onSpinComplete = useCallback(() => {
@@ -60,5 +80,5 @@ export function useRoom(code: string | undefined) {
     setSpinData(null)
   }, [])
 
-  return { state, spinData, spinResult, spinning, connected, actions, onSpinComplete }
+  return { state, spinData, spinResult, spinning, connected, actions, reactions, onSpinComplete }
 }
