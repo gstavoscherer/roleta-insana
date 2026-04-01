@@ -49,10 +49,17 @@ export default function RoomPage() {
       {/* Reaction picker — bottom right, everyone can use */}
       <ReactionPicker actions={actions} />
 
-      {/* Spin button */}
+      {/* Spin buttons */}
       {isOwner && (
         <div className="spin-btn-wrap">
           <SpinButton onClick={actions.spin} disabled={!canSpin} spinning={spinning} />
+          <button
+            className="chaos-btn"
+            onClick={actions.spinChaos}
+            disabled={!canSpin}
+          >
+            CHAOS
+          </button>
         </div>
       )}
 

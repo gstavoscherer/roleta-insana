@@ -8,6 +8,7 @@ export interface RoomActions {
   addName: (name: string) => void
   removeName: (name: string) => void
   spin: () => void
+  spinChaos: () => void
   toggleRemoveOnPick: (value: boolean) => void
   reset: () => void
   react: (emoji: string) => void
@@ -70,6 +71,7 @@ export function useRoom(code: string | undefined) {
     addName: (name: string) => send('add_name', { name }),
     removeName: (name: string) => send('remove_name', { name }),
     spin: () => send('spin'),
+    spinChaos: () => send('spin_chaos'),
     toggleRemoveOnPick: (value: boolean) => send('toggle_config', { remove_on_pick: value }),
     reset: () => send('reset'),
     react: (emoji: string) => send('reaction', { emoji }),

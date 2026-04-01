@@ -183,6 +183,30 @@ body {
 /* Spin button — centered at bottom */
 .spin-btn-wrap {
   position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%); z-index: 20;
+  display: flex; align-items: center; gap: 0.8rem;
+}
+.chaos-btn {
+  font-family: 'Orbitron', sans-serif; font-size: 0.9rem; font-weight: 900;
+  padding: 0.8rem 1.2rem;
+  background: rgba(10, 10, 10, 0.85);
+  border: 2px solid #ff00ff;
+  color: #ff00ff;
+  cursor: pointer; letter-spacing: 0.15em;
+  text-shadow: 0 0 15px rgba(255, 0, 255, 0.8);
+  box-shadow: 0 0 20px rgba(255, 0, 255, 0.3), inset 0 0 15px rgba(255, 0, 255, 0.1);
+  animation: chaosPulse 1.5s ease-in-out infinite;
+  transition: all 0.2s;
+}
+.chaos-btn:hover {
+  background: rgba(255, 0, 255, 0.15);
+  box-shadow: 0 0 40px rgba(255, 0, 255, 0.6), inset 0 0 25px rgba(255, 0, 255, 0.2);
+  transform: scale(1.05);
+}
+.chaos-btn:active { transform: scale(0.95); }
+.chaos-btn:disabled { opacity: 0.3; cursor: not-allowed; animation: none; }
+@keyframes chaosPulse {
+  0%, 100% { box-shadow: 0 0 20px rgba(255, 0, 255, 0.3), inset 0 0 15px rgba(255, 0, 255, 0.1); border-color: #ff00ff; }
+  50% { box-shadow: 0 0 35px rgba(255, 0, 68, 0.5), inset 0 0 20px rgba(255, 0, 68, 0.2); border-color: #ff0044; }
 }
 .spin-btn {
   font-family: 'Orbitron', sans-serif; font-size: 1.6rem; font-weight: 900;

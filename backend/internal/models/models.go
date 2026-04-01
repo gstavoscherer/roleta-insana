@@ -23,6 +23,12 @@ func (sc *SafeConn) WriteMessage(messageType int, data []byte) error {
 	return sc.Conn.WriteMessage(messageType, data)
 }
 
+func (sc *SafeConn) WriteControl(messageType int, data []byte, deadline time.Time) error {
+	sc.mu.Lock()
+	defer sc.mu.Unlock()
+	return sc.Conn.WriteControl(messageType, data, deadline)
+}
+
 func (sc *SafeConn) Close() error {
 	return sc.Conn.Close()
 }
@@ -88,12 +94,73 @@ type FakeStop struct {
 
 type SpinEffects struct {
 	FakeStops   []FakeStop `json:"fake_stops"`
-	WheelBreak  bool       `json:"wheel_break"`  // 5% chance: wheel "crashes"
-	Combo       int        `json:"combo"`        // 0=none, 2="AGAIN?!", 3="TRILOGY"
-	FinalRound  bool       `json:"final_round"`  // every 10 spins
-	AnimeDuel   bool       `json:"anime_duel"`   // 2 names left
-	OwnerPicked bool       `json:"owner_picked"` // owner was selected
-	ExtraFake   bool       `json:"extra_fake"`   // 10% random extra fake stop
+	WheelBreak  bool       `json:"wheel_break"`
+	Combo       int        `json:"combo"`
+	FinalRound  bool       `json:"final_round"`
+	AnimeDuel   bool       `json:"anime_duel"`
+	OwnerPicked bool       `json:"owner_picked"`
+	ExtraFake   bool       `json:"extra_fake"`
+	Lightning   bool       `json:"lightning"`
+	GoldenSpin  bool       `json:"golden_spin"`
+	Blackout    bool       `json:"blackout"`
+	Earthquake  bool       `json:"earthquake"`
+	SpeedDemon  bool       `json:"speed_demon"`
+	Spotlight   bool       `json:"spotlight"`
+	MatrixRain  bool       `json:"matrix_rain"`
+	Chaos       bool       `json:"chaos"`
+	ReverseFake bool       `json:"reverse_fake"`
+	DoubleTake  bool       `json:"double_take"`
+	// === WAVE 2 ===
+	Drunk        bool `json:"drunk"`          // wheel wobbles drunkenly
+	SlowMo       bool `json:"slow_mo"`        // dramatic slow motion ending
+	NeonRave     bool `json:"neon_rave"`      // rapid color cycling + strobe
+	Rainbow      bool `json:"rainbow"`        // segments cycle rainbow
+	Tornado      bool `json:"tornado"`        // spiral particles around wheel
+	Heartbeat    bool `json:"heartbeat_mode"` // screen throbs red
+	Sniper       bool `json:"sniper"`         // crosshair tracks winner
+	Countdown    bool `json:"countdown"`      // 3-2-1 pre-spin
+	Fireball     bool `json:"fireball"`       // wheel engulfed in flames
+	Frozen       bool `json:"frozen"`         // blue/white ice effect
+	GlitchWorld  bool `json:"glitch_world"`   // continuous glitch
+	Jackpot      bool `json:"jackpot_mode"`   // 777 slot overlay on win
+	Nuclear      bool `json:"nuclear"`        // mushroom cloud on reveal
+	ConfettiRain bool `json:"confetti_rain"`  // non-stop confetti from sides
+	Phantom      bool `json:"phantom"`        // ghost names float around
+	LaserShow    bool `json:"laser_show"`     // laser beams trace segments
+	Tsunami      bool `json:"tsunami"`        // wave of blue particles
+	Volcanic     bool `json:"volcanic"`       // lava particles from bottom
+	Disco        bool `json:"disco"`
+	XRay         bool `json:"x_ray"`
+	// === WAVE 3 ===
+	Pixelate     bool `json:"pixelate"`
+	Starfield    bool `json:"starfield"`
+	Hologram     bool `json:"hologram"`
+	Acid         bool `json:"acid"`
+	Snow         bool `json:"snow"`
+	Rainstorm    bool `json:"rainstorm"`
+	Aurora       bool `json:"aurora"`
+	PulseRing    bool `json:"pulse_ring"`
+	Vertigo      bool `json:"vertigo"`
+	Infrared     bool `json:"infrared"`
+	Negative     bool `json:"negative"`
+	Fireflies    bool `json:"fireflies"`
+	Sandstorm    bool `json:"sandstorm"`
+	Underwater   bool `json:"underwater"`
+	Portal       bool `json:"portal"`
+	Electric     bool `json:"electric"`
+	CRT          bool `json:"crt"`
+	DemonMode    bool `json:"demon_mode"`
+	Celebration  bool `json:"celebration"`
+	Glitch3D     bool `json:"glitch_3d"`
+	Eclipse      bool `json:"eclipse"`
+	Magnetic     bool `json:"magnetic"`
+	Shatter      bool `json:"shatter"`
+	Warp         bool `json:"warp"`
+	Blindfold    bool `json:"blindfold"`
+	Heartbreak   bool `json:"heartbreak"`
+	Flames       bool `json:"flames"`
+	TimeBomb     bool `json:"time_bomb"`
+	Mirror       bool `json:"mirror"`
 }
 
 type SpinStart struct {
