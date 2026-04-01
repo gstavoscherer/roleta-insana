@@ -1,9 +1,13 @@
+// backend/cmd/server/main.go
 package main
 
 import (
 	"log"
 	"net/http"
 	"os"
+
+	"github.com/gustavoscherer/roleta-insana/backend/internal/room"
+	"github.com/gustavoscherer/roleta-insana/backend/internal/ws"
 )
 
 func main() {
@@ -12,10 +16,12 @@ func main() {
 		port = "8080"
 	}
 
+	manager := room.NewManager()
+	handler := ws.NewHandler(manager)
+
 	mux := http.NewServeMux()
-	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte("ok"))
-	})
+	mux.HandleFunc("POST /api/rooms", handler.CreateRoom)
+	mux.HandleFunc("/ws/{code}", handler.HandleWebSocket)
 
 	log.Printf("Server starting on :%s", port)
 	log.Fatal(http.ListenAndServe(":"+port, corsMiddleware(mux)))
