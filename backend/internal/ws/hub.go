@@ -6,7 +6,6 @@ import (
 	"log"
 	"sync"
 
-	"github.com/gorilla/websocket"
 	"github.com/gustavoscherer/roleta-insana/backend/internal/models"
 )
 
@@ -26,34 +25,34 @@ func (h *RoomHub) Broadcast(msg models.WSMessage) {
 		return
 	}
 
-	h.mu.RLock()
-	defer h.mu.RUnlock()
+	h.mu.Lock()
+	defer h.mu.Unlock()
 
 	// Send to owner
 	if h.room.Hub.Owner != nil {
-		h.room.Hub.Owner.WriteMessage(websocket.TextMessage, data)
+		h.room.Hub.Owner.WriteMessage(1, data)
 	}
 
 	// Send to spectators
-	for conn := range h.room.Hub.Spectators {
-		if err := conn.WriteMessage(websocket.TextMessage, data); err != nil {
-			conn.Close()
-			delete(h.room.Hub.Spectators, conn)
+	for sc := range h.room.Hub.Spectators {
+		if err := sc.WriteMessage(1, data); err != nil {
+			sc.Close()
+			delete(h.room.Hub.Spectators, sc)
 		}
 	}
 }
 
-func (h *RoomHub) SendTo(conn *websocket.Conn, msg models.WSMessage) {
+func (h *RoomHub) SendTo(sc *models.SafeConn, msg models.WSMessage) {
 	data, err := json.Marshal(msg)
 	if err != nil {
 		return
 	}
-	conn.WriteMessage(websocket.TextMessage, data)
+	sc.WriteMessage(1, data)
 }
 
 func (h *RoomHub) BroadcastState() {
-	h.mu.RLock()
-	defer h.mu.RUnlock()
+	h.mu.Lock()
+	defer h.mu.Unlock()
 
 	base := models.RoomState{
 		Names:          h.room.Names,
@@ -71,13 +70,13 @@ func (h *RoomHub) BroadcastState() {
 	}
 
 	// Spectators get IsOwner=false
-	for conn := range h.room.Hub.Spectators {
+	for sc := range h.room.Hub.Spectators {
 		specState := base
 		specState.IsOwner = false
 		data, _ := json.Marshal(models.WSMessage{Type: "room_state", Payload: specState})
-		if err := conn.WriteMessage(websocket.TextMessage, data); err != nil {
-			conn.Close()
-			delete(h.room.Hub.Spectators, conn)
+		if err := sc.WriteMessage(1, data); err != nil {
+			sc.Close()
+			delete(h.room.Hub.Spectators, sc)
 		}
 	}
 }

@@ -8,7 +8,7 @@ export default function HomePage() {
 
   const createRoom = async () => {
     setLoading(true)
-    const res = await fetch('/api/rooms', { method: 'POST' })
+    const res = await fetch('/roleta/api/rooms', { method: 'POST' })
     const { code } = await res.json()
     navigate(`/sala/${code}`)
   }

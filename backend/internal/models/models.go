@@ -1,10 +1,31 @@
 package models
 
 import (
+	"sync"
 	"time"
 
 	"github.com/gorilla/websocket"
 )
+
+// SafeConn wraps a websocket.Conn with a mutex to prevent concurrent writes
+type SafeConn struct {
+	Conn *websocket.Conn
+	mu   sync.Mutex
+}
+
+func NewSafeConn(conn *websocket.Conn) *SafeConn {
+	return &SafeConn{Conn: conn}
+}
+
+func (sc *SafeConn) WriteMessage(messageType int, data []byte) error {
+	sc.mu.Lock()
+	defer sc.mu.Unlock()
+	return sc.Conn.WriteMessage(messageType, data)
+}
+
+func (sc *SafeConn) Close() error {
+	return sc.Conn.Close()
+}
 
 // Room represents a roulette room
 type Room struct {
@@ -26,13 +47,13 @@ type RoomConfig struct {
 
 // Hub manages WebSocket connections for a room
 type Hub struct {
-	Owner      *websocket.Conn
-	Spectators map[*websocket.Conn]bool
+	Owner      *SafeConn
+	Spectators map[*SafeConn]bool
 }
 
 func NewHub() *Hub {
 	return &Hub{
-		Spectators: make(map[*websocket.Conn]bool),
+		Spectators: make(map[*SafeConn]bool),
 	}
 }
 

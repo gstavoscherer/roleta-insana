@@ -28,7 +28,7 @@ export function useRoom(code: string | undefined) {
   const reactionIdRef = useRef(0)
 
   const wsUrl = code
-    ? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${code}`
+    ? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/roleta/ws/${code}`
     : null
 
   const handleMessage = useCallback((msg: WSMessage) => {

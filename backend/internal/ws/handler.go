@@ -6,11 +6,43 @@ import (
 	"log"
 	"net/http"
 	"sync"
+	"time"
 
 	"github.com/gorilla/websocket"
 	"github.com/gustavoscherer/roleta-insana/backend/internal/models"
 	"github.com/gustavoscherer/roleta-insana/backend/internal/room"
 )
+
+// reactionLimiter tracks emoji rate limiting per connection
+type reactionLimiter struct {
+	mu      sync.Mutex
+	tokens  int
+	max     int
+	refill  time.Duration
+	lastRef time.Time
+}
+
+func newReactionLimiter(max int, refill time.Duration) *reactionLimiter {
+	return &reactionLimiter{tokens: max, max: max, refill: refill, lastRef: time.Now()}
+}
+
+func (rl *reactionLimiter) allow() bool {
+	rl.mu.Lock()
+	defer rl.mu.Unlock()
+
+	now := time.Now()
+	elapsed := now.Sub(rl.lastRef)
+	if elapsed >= rl.refill {
+		rl.tokens = rl.max
+		rl.lastRef = now
+	}
+
+	if rl.tokens <= 0 {
+		return false
+	}
+	rl.tokens--
+	return true
+}
 
 var upgrader = websocket.Upgrader{
 	CheckOrigin: func(r *http.Request) bool { return true },
@@ -47,11 +79,12 @@ func (h *Handler) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	conn, err := upgrader.Upgrade(w, r, nil)
+	rawConn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		log.Printf("upgrade error: %v", err)
 		return
 	}
+	conn := models.NewSafeConn(rawConn)
 
 	h.mu.RLock()
 	hub := h.roomHubs[code]
@@ -62,6 +95,7 @@ func (h *Handler) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// First connection is owner, rest are spectators
+	hub.mu.Lock()
 	isOwner := false
 	if rm.Hub.Owner == nil {
 		rm.Hub.Owner = conn
@@ -69,6 +103,9 @@ func (h *Handler) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 	} else {
 		rm.Hub.Spectators[conn] = true
 	}
+	hub.mu.Unlock()
+
+	limiter := newReactionLimiter(10, 5*time.Second)
 
 	// Send initial state
 	hub.BroadcastState()
@@ -80,11 +117,13 @@ func (h *Handler) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 	})
 
 	defer func() {
+		hub.mu.Lock()
 		if isOwner {
 			rm.Hub.Owner = nil
 		} else {
 			delete(rm.Hub.Spectators, conn)
 		}
+		hub.mu.Unlock()
 		conn.Close()
 		hub.Broadcast(models.WSMessage{
 			Type:    "spectator_count",
@@ -94,7 +133,7 @@ func (h *Handler) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 
 	// Message loop
 	for {
-		_, data, err := conn.ReadMessage()
+		_, data, err := rawConn.ReadMessage()
 		if err != nil {
 			break
 		}
@@ -104,8 +143,11 @@ func (h *Handler) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 
-		// Reactions: anyone can send
+		// Reactions: anyone can send (rate limited)
 		if msg.Type == "reaction" {
+			if !limiter.allow() {
+				continue
+			}
 			hub.Broadcast(models.WSMessage{Type: "reaction", Payload: msg.Payload})
 			continue
 		}
