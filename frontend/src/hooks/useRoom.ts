@@ -1,0 +1,64 @@
+// frontend/src/hooks/useRoom.ts
+import { useState, useCallback } from 'react'
+import { useWebSocket } from './useWebSocket'
+import type {
+  RoomState, SpinStart, SpinResult, SpectatorCount, WSMessage,
+} from '../types/messages'
+
+export interface RoomActions {
+  addName: (name: string) => void
+  removeName: (name: string) => void
+  spin: () => void
+  toggleRemoveOnPick: (value: boolean) => void
+  reset: () => void
+}
+
+export function useRoom(code: string | undefined) {
+  const [state, setState] = useState<RoomState | null>(null)
+  const [spinData, setSpinData] = useState<SpinStart | null>(null)
+  const [spinResult, setSpinResult] = useState<SpinResult | null>(null)
+  const [spinning, setSpinning] = useState(false)
+
+  const wsUrl = code
+    ? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${code}`
+    : null
+
+  const handleMessage = useCallback((msg: WSMessage) => {
+    switch (msg.type) {
+      case 'room_state':
+        setState(msg.payload as RoomState)
+        break
+      case 'spin_start':
+        setSpinData(msg.payload as SpinStart)
+        setSpinResult(null)
+        setSpinning(true)
+        break
+      case 'spin_result':
+        setSpinResult(msg.payload as SpinResult)
+        break
+      case 'spectator_count':
+        setState(prev => prev
+          ? { ...prev, spectator_count: (msg.payload as SpectatorCount).count }
+          : prev
+        )
+        break
+    }
+  }, [])
+
+  const { send, connected } = useWebSocket(wsUrl, handleMessage)
+
+  const actions: RoomActions = {
+    addName: (name: string) => send('add_name', { name }),
+    removeName: (name: string) => send('remove_name', { name }),
+    spin: () => send('spin'),
+    toggleRemoveOnPick: (value: boolean) => send('toggle_config', { remove_on_pick: value }),
+    reset: () => send('reset'),
+  }
+
+  const onSpinComplete = useCallback(() => {
+    setSpinning(false)
+    setSpinData(null)
+  }, [])
+
+  return { state, spinData, spinResult, spinning, connected, actions, onSpinComplete }
+}
